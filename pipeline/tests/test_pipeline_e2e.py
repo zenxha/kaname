@@ -80,6 +80,7 @@ def _config(tmp: Path, commit: str) -> Path:
         "station_ja,railways_a,railways_b,minutes,basis\n乙,Op.A,Op.B,1,test\n", encoding="utf-8")
     (dest / "candidate_overrides.csv").write_text("station_ja,action,reason\n甲,include,test terminus\n",
                                                    encoding="utf-8")
+    (dest / "walk_links.csv").write_text("station_a,station_b,minutes,basis\n丙,戊,,test walk\n", encoding="utf-8")
     return dest
 
 
@@ -132,6 +133,17 @@ def test_minutes_and_routes(built):
     # last departures exist and are after the home window opens
     last = a.arrays["last_dep.u16"][idx["乙"] * n + idx["己"]]
     assert 21 * 60 <= last <= 25 * 60
+
+
+def test_stations_list_their_walks(built):
+    _, _, out, _ = built
+    stations = load_artifacts(out).stations["stations"]
+    idx = {s["ja"]: s["i"] for s in stations}
+    walks = {s["ja"]: s["walks"] for s in stations}
+    # 丙 and 戊 are ~900 m apart: ceil(3 + 1.3 * 900 / 80) = 18 min, listed on both sides
+    assert walks["丙"] == [[idx["戊"], 18]] and walks["戊"] == [[idx["丙"], 18]]
+    # 乙's A and B platforms are one station (same name), so that change is not a walk
+    assert walks["乙"] == [] and walks["甲"] == []
 
 
 def _net(built):

@@ -42,6 +42,6 @@ def raw(stations, railways, groups, trips) -> RawData:
 
 def cfg(**changes):
     base = load_config()
-    base = replace(base, stop_positions=(), transfer_overrides=(), candidate_overrides=(),
+    base = replace(base, stop_positions=(), transfer_overrides=(), candidate_overrides=(), walk_links=(),
                    center=(139.70, 35.68))
     return replace(base, **changes)

@@ -119,8 +119,27 @@ def binary_payloads(m: Matrices) -> dict[str, bytes]:
     }
 
 
+def station_walks(net: Network, uni: Universe) -> list[list[list[int]]]:
+    """Per station: [[other station, minutes], ...] reachable by a walk to a differently-named station,
+    the fastest over all stop pairs, sorted by station."""
+    station_of = uni.station_of()
+    out = []
+    for ci in uni.complexes:
+        best: dict[int, int] = {}
+        for s in net.complexes[ci].stops:
+            for t, minutes in net.transfers[s]:
+                cj = net.stop_complex[t]
+                j = station_of.get(cj)
+                if cj == ci or j is None:
+                    continue
+                best[j] = min(minutes, best.get(j, minutes))
+        out.append([[j, best[j]] for j in sorted(best)])
+    return out
+
+
 def stations_doc(net: Network, uni: Universe) -> dict:
     railway_index = {r.id: i for i, r in enumerate(net.railways)}
+    walks = station_walks(net, uni)
     stations = []
     for i, ci in enumerate(uni.complexes):
         c = net.complexes[ci]
@@ -129,7 +148,7 @@ def stations_doc(net: Network, uni: Universe) -> dict:
         stations.append({"i": i, "id": c.id, "ja": c.name_ja, "en": c.name_en, "aliases": list(c.aliases),
                          "lng": c.lon, "lat": c.lat, "lines": c.line_count, "candidate": i < uni.n_candidates,
                          "railways": sorted({railway_index[r] for r in c.railways}), "stops": stops,
-                         "dist_km": c.dist_km})
+                         "dist_km": c.dist_km, "walks": walks[i]})
     railways = [{"i": i, "id": r.id, "ja": r.title_ja, "en": r.title_en, "color": r.color,
                  **railway_sequence(net, uni, r)} for i, r in enumerate(net.railways)]
     return {"format": FORMAT_VERSION, "n_stations": len(stations), "n_candidates": uni.n_candidates,

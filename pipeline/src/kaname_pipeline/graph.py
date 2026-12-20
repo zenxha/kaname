@@ -27,5 +27,6 @@ def build_network(raw: RawData, cfg: BuildConfig) -> Network:
     timetable = build_timetable(raw.trips, stop_index)
     served = served_stops(timetable)
     complexes, stop_complex = build_complexes(stops, served, raw.railways, cfg)
-    transfers = build_transfers(stops, served, complexes, raw.groups, cfg.transfer_overrides, cfg.transfer)
+    transfers = build_transfers(stops, served, complexes, raw.groups, cfg.transfer_overrides, cfg.transfer,
+                                cfg.walk_links)
     return Network(raw.commit, stops, stop_complex, complexes, raw.railways, timetable, transfers)
