@@ -101,6 +101,26 @@ def test_bad_transfer_override_rows(cfg_dir, row, msg):
         load_config(cfg_dir)
 
 
+@pytest.mark.parametrize("row,msg", [
+    ('東京,東京,,"x"', "two different stations"),
+    ('大手町,東京,,', "basis"),
+    ('大手町,東京,99,"x"', "outside 0..30"),
+    ('大手町,東京,x,"x"', "integer"),
+])
+def test_bad_walk_link_rows(cfg_dir, row, msg):
+    with (cfg_dir / "walk_links.csv").open("a", encoding="utf-8") as fh:
+        fh.write(row + "\n")
+    with pytest.raises(ConfigError, match=msg):
+        load_config(cfg_dir)
+
+
+def test_walk_link_minutes_optional(cfg_dir):
+    (cfg_dir / "walk_links.csv").write_text(
+        'station_a,station_b,minutes,basis\n大手町,東京,,"src"\n新橋,汐留,6,"src"\n', encoding="utf-8")
+    links = load_config(cfg_dir).walk_links
+    assert [(w.station_a, w.minutes) for w in links] == [("大手町", None), ("新橋", 6)]
+
+
 def test_bad_header_fails(cfg_dir):
     (cfg_dir / "candidate_overrides.csv").write_text("a,b\n", encoding="utf-8")
     with pytest.raises(ConfigError, match="header"):

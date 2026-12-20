@@ -1,0 +1,12 @@
+station_a,station_b,minutes,basis
+大手町,東京,,"Tokyo Metro guides the 東西線 transfer to JR 東京; linked by underground passages (ja.wikipedia.org/wiki/大手町駅_(東京都), 乗り入れ路線)"
+新橋,汐留,,"linked to 新橋 by an underground passage (ja.wikipedia.org/wiki/汐留駅, 駅周辺)"
+御茶ノ水,新御茶ノ水,,"Tokyo Metro 新御茶ノ水 lists JR東日本 as a transfer (tokyometro.jp/station/shin-ochanomizu/)"
+押上,とうきょうスカイツリー,,"Tobu とうきょうスカイツリー lists 都営/メトロ/京成 transfers (tobu.co.jp/railway/guide/station/info/1103.html)"
+曳舟,京成曳舟,,"Tobu 曳舟 lists 京成電鉄線 as a transfer (tobu.co.jp/railway/guide/station/info/1104/)"
+板橋,下板橋,,"Tobu 下板橋 lists JR線 as a transfer (tobu.co.jp/railway/guide/station/info/7202.html)"
+新宿,西武新宿,,"Seibu 西武新宿 lists JR/京王/小田急/丸ノ内線/都営新宿線 transfers (seiburailway.jp/railway/station/seibu-shinjuku/)"
+西武新宿,新宿西口,,"Toei 新宿西口 lists 西武新宿線（西武新宿） as a transfer (kotsu.metro.tokyo.jp/subway/stations/shinjuku-nishiguchi.html)"
+地下鉄赤塚,下赤塚,,"Tobu 下赤塚 lists 東京メトロ線 as a transfer (tobu.co.jp/railway/guide/station/info/7208/)"
+地下鉄成増,成増,,"Tobu 成増 lists 東京メトロ線 as a transfer (tobu.co.jp/railway/guide/station/info/7209/)"
+京急新子安,新子安,,"Keikyu 京急新子安 lists JR線 as a transfer (keikyu.co.jp/ride/kakueki/KK32.html)"

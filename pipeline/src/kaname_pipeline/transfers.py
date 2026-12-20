@@ -6,6 +6,8 @@ Rules (fixed in M0, extended in M1 with reviewed tables, see DECISIONS.md):
   * different sub-group, same group ........ max(cross_min, ceil(base + detour * d / speed))
                                              + extra_min of both stops (deep platforms)
   * same name, not grouped, d < link_m ..... as a different sub-group
+  * walk_links.csv ......................... links differently-named stations that no group
+                                             connects: the row's minutes, or the walk formula
   * transfer_overrides.csv ................. replaces the value for the listed railway pairs
 `d` is the straight-line distance between the stops, using stop_positions.csv where it
 corrects a shared Mini Tokyo 3D coordinate.
@@ -16,7 +18,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 
-from .config import ConfigError, TransferOverride, TransferParams
+from .config import ConfigError, TransferOverride, TransferParams, WalkLink
 from .geo import distance_m
 from .network import Complex, Stop
 
@@ -81,13 +83,40 @@ def _override_links(stops, complexes, overrides: tuple[TransferOverride, ...]) -
     return found
 
 
+def _walk_link_links(stops, complexes, walk_links: tuple[WalkLink, ...], links,
+                     p) -> dict[tuple[int, int], int]:
+    """Links set by walk_links.csv. Each name must match exactly one complex, and the pair must not
+    be linked already (the table only fills gaps in the station groups)."""
+    found: dict[tuple[int, int], int] = {}
+    by_name: dict[str, list[Complex]] = defaultdict(list)
+    for c in complexes:
+        by_name[c.name_ja].append(c)
+    for w in walk_links:
+        sides = []
+        for name in (w.station_a, w.station_b):
+            hits = by_name.get(name, [])
+            if len(hits) != 1:
+                raise ConfigError(f"walk link {w.station_a}–{w.station_b}: {name} matches "
+                                  f"{len(hits)} stations, not 1")
+            sides.append(hits[0])
+        a_side, b_side = sides
+        for a in a_side.stops:
+            for b in b_side.stops:
+                if (a, b) in links:
+                    raise ConfigError(f"walk link {w.station_a}–{w.station_b} is already linked by a station group")
+                t = w.minutes if w.minutes is not None else walk_minutes(stops[a], stops[b], p)
+                found[(a, b)] = found[(b, a)] = t
+    return found
+
+
 def build_transfers(stops: tuple[Stop, ...], served: frozenset[int], complexes: tuple[Complex, ...],
                     groups, overrides: tuple[TransferOverride, ...],
-                    p: TransferParams) -> tuple[tuple[tuple[int, int], ...], ...]:
+                    p: TransferParams, walk_links: tuple[WalkLink, ...] = ()) -> tuple[tuple[tuple[int, int], ...], ...]:
     """Per stop: ((stop, minutes), ...) reachable by a change of train, itself included."""
     stop_index = {s.id: i for i, s in enumerate(stops)}
     grouped = _group_links(stops, stop_index, groups, p)
     links = {**grouped, **_same_name_links(stops, served, grouped, p)}
+    links = {**links, **_walk_link_links(stops, complexes, walk_links, links, p)}
     links = {**links, **_override_links(stops, complexes, overrides)}
     out: list[list[tuple[int, int]]] = [[(i, p.same_stop_min)] for i in range(len(stops))]
     for (a, b), t in sorted(links.items()):

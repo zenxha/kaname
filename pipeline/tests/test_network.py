@@ -1,6 +1,6 @@
 import pytest
 
-from kaname_pipeline.config import ConfigError, StopPosition, TransferOverride
+from kaname_pipeline.config import ConfigError, StopPosition, TransferOverride, WalkLink
 from kaname_pipeline.graph import build_network
 from kaname_pipeline.network import NetworkError, build_stops, display_name, name_key, slugify
 from kaname_pipeline.transfers import walk_minutes
@@ -127,6 +127,31 @@ def test_override_replaces_and_must_match():
     bad = TransferOverride("丙", frozenset({"Op.A"}), frozenset({"Op.Q"}), 1, "x")
     with pytest.raises(ConfigError, match="matches no stops"):
         build_network(raw(STATIONS, RAILWAYS, GROUPS, TRIPS), cfg(transfer_overrides=(bad,)))
+
+
+def test_walk_link_joins_differently_named_stations():
+    # 丁 (Op.B.Tei) is ~1.7 km from 乙; no group links them
+    n = build_network(raw(STATIONS, RAILWAYS, GROUPS, TRIPS), cfg(walk_links=(WalkLink("乙", "丁", None, "x"),)))
+    otsu, tei = 1, 4
+    formula = walk_minutes(n.stops[otsu], n.stops[tei], cfg().transfer)
+    assert dict(n.transfers[otsu])[tei] == formula and dict(n.transfers[tei])[otsu] == formula
+    fixed = build_network(raw(STATIONS, RAILWAYS, GROUPS, TRIPS), cfg(walk_links=(WalkLink("乙", "丁", 7, "x"),)))
+    assert dict(fixed.transfers[otsu])[tei] == 7 == dict(fixed.transfers[tei])[otsu]
+
+
+@pytest.mark.parametrize("link,msg", [
+    (WalkLink("乙", "無", None, "x"), "無 matches 0 stations"),
+    (WalkLink("乙", "丙", None, "x"), "丙 matches 2 stations"),  # the near and the far-away 丙
+])
+def test_walk_link_names_must_match_one_station(link, msg):
+    with pytest.raises(ConfigError, match=msg):
+        build_network(raw(STATIONS, RAILWAYS, GROUPS, TRIPS), cfg(walk_links=(link,)))
+
+
+def test_walk_link_must_fill_a_gap():
+    groups = GROUPS + [(("Op.A.Otsu",), ("Op.B.Tei",))]  # a group already links 乙 and 丁
+    with pytest.raises(ConfigError, match="already linked"):
+        build_network(raw(STATIONS, RAILWAYS, groups, TRIPS), cfg(walk_links=(WalkLink("乙", "丁", None, "x"),)))
 
 
 def test_stop_positions_override_and_reject_unknown():

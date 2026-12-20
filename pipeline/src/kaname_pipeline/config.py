@@ -53,6 +53,14 @@ class TransferOverride:
 
 
 @dataclass(frozen=True)
+class WalkLink:
+    station_a: str
+    station_b: str
+    minutes: int | None  # None: the walk_minutes formula
+    basis: str
+
+
+@dataclass(frozen=True)
 class CandidateOverride:
     station_ja: str
     include: bool
@@ -78,6 +86,7 @@ class BuildConfig:
     stop_positions: tuple[StopPosition, ...]
     transfer_overrides: tuple[TransferOverride, ...]
     candidate_overrides: tuple[CandidateOverride, ...]
+    walk_links: tuple[WalkLink, ...] = ()
     config_dir: Path = CONFIG_DIR
 
 
@@ -167,6 +176,24 @@ def load_transfer_overrides(path: Path) -> tuple[TransferOverride, ...]:
     return tuple(out)
 
 
+def load_walk_links(path: Path) -> tuple[WalkLink, ...]:
+    rows = _read_csv(path, ("station_a", "station_b", "minutes", "basis"))
+    out = []
+    for n, row in enumerate(rows, start=2):
+        where = f"{path.name}:{n}"
+        if row["station_a"] == row["station_b"]:
+            raise ConfigError(f"{where}: a walk needs two different stations")
+        if not (row["basis"] or "").strip():
+            raise ConfigError(f"{where}: basis must cite a source")
+        minutes = None
+        if (row["minutes"] or "").strip():
+            minutes = _int_field(row, "minutes", where)
+            if not 0 <= minutes <= 30:
+                raise ConfigError(f"{where}: minutes {minutes} is outside 0..30")
+        out.append(WalkLink(row["station_a"], row["station_b"], minutes, row["basis"]))
+    return tuple(out)
+
+
 def load_candidate_overrides(path: Path) -> tuple[CandidateOverride, ...]:
     rows = _read_csv(path, ("station_ja", "action", "reason"))
     out = []
@@ -248,5 +275,6 @@ def load_config(config_dir: Path = CONFIG_DIR) -> BuildConfig:
         stop_positions=load_stop_positions(config_dir / "stop_positions.csv"),
         transfer_overrides=load_transfer_overrides(config_dir / "transfer_overrides.csv"),
         candidate_overrides=load_candidate_overrides(config_dir / "candidate_overrides.csv"),
+        walk_links=load_walk_links(config_dir / "walk_links.csv"),
         config_dir=config_dir,
     ))
